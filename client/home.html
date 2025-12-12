@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Design Studio — Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Roboto:wght@400;700&family=Montserrat:wght@500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0512;
+  --pink:#ff2fa8;
+  --muted:#b6a0bf;
+  --border:rgba(255,255,255,0.1);
+  font-family:'Poppins',sans-serif;
+}
+html,body{
+  margin:0;
+  height:100%;
+  background:linear-gradient(135deg,#0a0512,#1c0a23);
+  color:#fff;
+  overflow:hidden;
+}
+.navbar{
+  position:relative;
+  z-index:3;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 20px;
+  background:rgba(0,0,0,0.4);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-weight:700;
+  font-size:1.2rem;
+  color:var(--pink);
+}
+.menu{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.navbar button, select{
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--border);
+  color:#fff;
+  padding:6px 12px;
+  border-radius:8px;
+  font-weight:500;
+  cursor:pointer;
+  transition:0.2s;
+}
+.navbar button:hover, select:hover{
+  background:linear-gradient(90deg,var(--pink),#ff90d1);
+  color:#000;
+}
+.workspace{
+  position:absolute;
+  top:56px;
+  bottom:0;
+  left:0;
+  right:0;
+  display:flex;
+  z-index:2;
+}
+.sidebar{
+  width:80px;
+  background:rgba(0,0,0,0.4);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding-top:20px;
+  gap:18px;
+}
+.sidebar button{
+  width:46px;
+  height:46px;
+  border-radius:10px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--border);
+  color:#fff;
+  font-size:1.2rem;
+  cursor:pointer;
+  transition:0.2s;
+}
+.sidebar button:hover{
+  background:linear-gradient(90deg,var(--pink),#ff90d1);
+  color:#000;
+}
+.main{
+  flex:1;
+  display:flex;
+  position:relative;
+}
+#canvasArea{
+  flex:1;
+  background:rgba(255,255,255,0.02);
+  border:1px dashed var(--border);
+  border-radius:14px;
+  margin:12px;
+  position:relative;
+  overflow:hidden;
+}
+#designArea{
+  position:relative;
+  width:100%;
+  height:100%;
+}
+#canvasArea.grid{
+  background-image:linear-gradient(to right,rgba(255,255,255,0.05) 1px,transparent 1px),
+                   linear-gradient(to bottom,rgba(255,255,255,0.05) 1px,transparent 1px);
+  background-size:20px 20px;
+}
+.item{
+  position:absolute;
+  padding:8px;
+  border-radius:8px;
+  background:rgba(255,255,255,0.03);
+  color:#fff;
+  cursor:move;
+  text-align:center;
+}
+#propPanel{
+  width:250px;
+  background:rgba(0,0,0,0.55);
+  border-left:1px solid var(--border);
+  padding:12px;
+  display:none;
+  flex-direction:column;
+  gap:10px;
+  backdrop-filter:blur(8px);
+}
+#propPanel label{
+  font-size:0.85rem;
+  color:var(--muted);
+}
+#propPanel input,#propPanel select{
+  width:100%;
+  padding:6px;
+  border-radius:6px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--border);
+  color:#fff;
+}
+.layer-btns{display:flex;gap:6px;}
+#aiButton{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  width:60px;
+  height:60px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),#ff90d1);
+  border:none;
+  color:#000;
+  font-weight:700;
+  font-size:1.5rem;
+  cursor:pointer;
+  box-shadow:0 0 20px rgba(255,47,168,0.4);
+  z-index:10;
+  transition:0.3s;
+}
+#aiButton:hover{transform:scale(1.1);}
+#aiPanel{
+  width:340px;
+  height:340px;
+  position:fixed;
+  right:-360px; /* hidden initially */
+  bottom:90px;
+  background:rgba(0,0,0,0.85);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px;
+  z-index:9;
+  display:flex;
+  flex-direction:column;
+  transition:right 0.4s ease-in-out; /* slide effect */
+  backdrop-filter:blur(10px);
+}
+#aiPanel.show{
+  right:90px; /* slide in */
+}
+#aiBody{
+  height:230px;
+  overflow:auto;
+  padding:6px;
+  font-size:0.9rem;
+  color:var(--muted);
+  background:rgba(255,255,255,0.03);
+  border-radius:8px;
+  margin-bottom:8px;
+}
+#aiSend{
+  background:linear-gradient(90deg,var(--pink),#ff90d1);
+  color:#000;
+  font-weight:700;
+  border:none;
+  border-radius:8px;
+  padding:8px 14px;
+  cursor:pointer;
+}
+.dropdown{position:relative;}
+.dropdown-content{
+  display:none;
+  position:absolute;
+  top:100%;
+  left:0;
+  background:rgba(10,10,20,0.95);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:10px;
+  width:260px;
+  z-index:10;
+  box-shadow:0 0 15px rgba(255,47,168,0.1);
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+.dropdown-content.active{display:grid;}
+.template-thumb{
+  border:1px solid var(--border);
+  border-radius:8px;
+  cursor:pointer;
+  overflow:hidden;
+  background:#111;
+  transition:0.2s;
+  text-align:center;
+}
+.template-thumb:hover{transform:scale(1.05);border-color:var(--pink);}
+.template-thumb img{width:100%;height:100px;object-fit:cover;}
+.template-thumb div{padding:4px;font-size:0.9rem;}
+#contextMenu{
+  position:absolute;
+  background:rgba(15,15,25,0.95);
+  border:1px solid var(--border);
+  border-radius:8px;
+  display:none;
+  flex-direction:column;
+  padding:4px 0;
+  z-index:9999;
+  min-width:150px;
+  box-shadow:0 0 15px rgba(255,47,168,0.15);
+}
+#contextMenu div{
+  padding:6px 10px;
+  cursor:pointer;
+  font-size:0.9rem;
+  color:#fff;
+  transition:0.2s;
+  user-select:none;
+}
+#contextMenu div:hover{
+  background:linear-gradient(90deg,var(--pink),#ff90d1);
+  color:#000;
+  font-weight:600;
+}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="logo">AI Designer</div>
+  <div class="menu">
+    <button id="newProjectBtn">New Project ✨</button>
+    <div class="dropdown">
+      <button id="templateBtn">Templates ▾</button>
+      <div class="dropdown-content" id="templateMenu">
+        <div class="template-thumb" data-template="poster"><img src="https://via.placeholder.com/150x100/ff2fa8/ffffff?text=Poster"><div>Poster</div></div>
+        <div class="template-thumb" data-template="logo"><img src="https://via.placeholder.com/150x100/6b3cff/ffffff?text=Logo"><div>Logo</div></div>
+        <div class="template-thumb" data-template="card"><img src="https://via.placeholder.com/150x100/ff90d1/000000?text=Card"><div>Card</div></div>
+        <div class="template-thumb" data-template="banner"><img src="https://via.placeholder.com/150x100/ff2fa8/000000?text=Banner"><div>Banner</div></div>
+      </div>
+    </div>
+    <select id="fontSelect">
+      <option value="Poppins">Poppins</option>
+      <option value="Roboto">Roboto</option>
+      <option value="Montserrat">Montserrat</option>
+      <option value="Playfair Display">Playfair Display</option>
+    </select>
+    <button id="toggleGrid">Grid</button>
+    <button id="saveBtn">Save</button>
+    <button id="exportBtn">Export</button>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</div>
+
+<div class="workspace">
+  <div class="sidebar">
+    <button data-tool="text" class="toolBtn">T</button>
+    <button data-tool="rect" class="toolBtn">▭</button>
+    <button data-tool="circle" class="toolBtn">●</button>
+  </div>
+
+  <div class="main">
+    <div id="canvasArea"><div id="designArea"></div></div>
+    <div id="propPanel">
+      <h3 style="margin:0;color:var(--pink);font-size:1rem;">Properties</h3>
+      <label>Color</label><input type="color" id="propColor">
+      <label>Font Size</label><input type="range" id="propFont" min="10" max="72" value="16">
+      <label>Border Radius</label><input type="range" id="propRadius" min="0" max="50" value="8">
+      <label>Shadow</label><input type="range" id="propShadow" min="0" max="50" value="0">
+      <label>Opacity</label><input type="range" id="propOpacity" min="0" max="100" value="100">
+      <label>Layer Order</label>
+      <div class="layer-btns">
+        <button id="bringFront">⬆️</button><button id="sendBack">⬇️</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="aiButton">🤖</button>
+
+<div id="aiPanel">
+  <div style="font-weight:700;color:var(--pink);font-size:1rem;">AI Assistant</div>
+  <div id="aiBody">Ask for design or color ideas...</div>
+  <div style="display:flex;gap:8px;margin-top:8px;">
+    <input id="aiInput" placeholder="Ask AI..." style="flex:1;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;color:#fff;padding:6px 10px;">
+    <button id="aiSend">Send</button>
+  </div>
+</div>
+
+<div id="contextMenu"></div>
+
+<script>
+const designArea=document.getElementById('designArea');
+let selected=null;
+
+// --- New Project ---
+document.getElementById('newProjectBtn').onclick=()=>{designArea.innerHTML='';document.getElementById('propPanel').style.display='none';selected=null;alert('🆕 New project started!');};
+
+// --- Draggable + Editable Items ---
+function makeDraggable(el){
+  el.style.position='absolute';let drag=false,offX=0,offY=0;
+  el.addEventListener('mousedown',e=>{drag=true;offX=e.offsetX;offY=e.offsetY;selectItem(el);});
+  document.addEventListener('mousemove',e=>{if(!drag)return;const rect=designArea.getBoundingClientRect();let nx=e.clientX-rect.left-offX,ny=e.clientY-rect.top-offY;nx=Math.round(nx/10)*10;ny=Math.round(ny/10)*10;nx=Math.max(0,Math.min(nx,rect.width-el.offsetWidth));ny=Math.max(0,Math.min(ny,rect.height-el.offsetHeight));el.style.left=nx+'px';el.style.top=ny+'px';});
+  document.addEventListener('mouseup',()=>drag=false);
+  el.addEventListener('dblclick',()=>{el.contentEditable=true;el.focus();});
+}
+function selectItem(el){
+  selected=el;
+  const s=getComputedStyle(el);
+  propColor.value=rgbToHex(s.backgroundColor);
+  propFont.value=parseInt(s.fontSize)||16;
+  propRadius.value=parseInt(s.borderRadius)||0;
+  propShadow.value=parseInt(s.boxShadow.match(/\d+/))||0;
+  propOpacity.value=parseFloat(s.opacity||1)*100;
+  document.getElementById('propPanel').style.display='flex';
+}
+function rgbToHex(rgb){const res=rgb.match(/\d+/g);if(!res)return'#ffffff';return"#"+res.slice(0,3).map(x=>('0'+parseInt(x).toString(16)).slice(-2)).join('');}
+
+document.querySelectorAll('.toolBtn').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tool;const el=document.createElement('div');el.className='item';el.style.left='40px';el.style.top='40px';el.style.minWidth='80px';el.style.minHeight='30px';if(t==='text'){el.innerText='Text';el.style.fontSize='16px';}if(t==='rect'){el.style.background='linear-gradient(90deg,#ff2fa8,#ff90d1)';el.innerText='Card';}if(t==='circle'){el.style.width='100px';el.style.height='100px';el.style.borderRadius='999px';el.style.background='linear-gradient(90deg,#6b3cff,#ff2fa8)';}designArea.appendChild(el);makeDraggable(el);selectItem(el);})); 
+
+// --- Property Panel ---
+propColor.oninput=()=>selected&&(selected.style.background=propColor.value);
+propFont.oninput=()=>selected&&(selected.style.fontSize=propFont.value+'px');
+propRadius.oninput=()=>selected&&(selected.style.borderRadius=propRadius.value+'px');
+propShadow.oninput=()=>selected&&(selected.style.boxShadow=`0 0 ${propShadow.value}px ${propShadow.value/3}px rgba(0,0,0,0.5)`);
+propOpacity.oninput=()=>selected&&(selected.style.opacity=propOpacity.value/100);
+bringFront.onclick=()=>selected&&(selected.style.zIndex=(parseInt(selected.style.zIndex)||0)+1);
+sendBack.onclick=()=>selected&&(selected.style.zIndex=(parseInt(selected.style.zIndex)||0)-1);
+fontSelect.onchange=e=>selected&&(selected.style.fontFamily=e.target.value);
+toggleGrid.onclick=()=>document.getElementById('canvasArea').classList.toggle('grid');
+
+// --- Templates ---
+templateBtn.onclick=()=>templateMenu.classList.toggle('active');
+document.querySelectorAll('.template-thumb').forEach(t=>t.addEventListener('click',()=>{const type=t.dataset.template;designArea.innerHTML='';let el=document.createElement('div');el.className='item';if(type==='poster'){el.style.width='300px';el.style.height='400px';el.style.background='linear-gradient(135deg,#ff2fa8,#6b3cff)';el.innerText='Poster Template';}if(type==='logo'){el.style.width='200px';el.style.height='200px';el.style.borderRadius='50%';el.style.background='linear-gradient(135deg,#6b3cff,#ff2fa8)';el.innerText='Logo';}if(type==='card'){el.style.width='280px';el.style.height='160px';el.style.background='linear-gradient(90deg,#ff2fa8,#ff90d1)';el.innerText='Card Template';}if(type==='banner'){el.style.width='500px';el.style.height='120px';el.style.background='linear-gradient(90deg,#6b3cff,#ff2fa8)';el.innerText='Banner';}el.style.left='100px';el.style.top='80px';makeDraggable(el);designArea.appendChild(el);templateMenu.classList.remove('active');}));
+
+// --- Context Menu ---
+const contextMenu=document.getElementById('contextMenu');
+const actions={duplicate:()=>selected&&duplicateItem(selected),delete:()=>selected&&deleteItem(selected),bring:()=>selected&&(selected.style.zIndex=(parseInt(selected.style.zIndex)||0)+1),send:()=>selected&&(selected.style.zIndex=(parseInt(selected.style.zIndex)||0)-1)};
+contextMenu.innerHTML=`<div data-action="duplicate">📄 Duplicate</div><div data-action="delete">🗑️ Delete</div><div data-action="bring">⬆️ Bring Forward</div><div data-action="send">⬇️ Send Backward</div>`;
+contextMenu.querySelectorAll('div').forEach(d=>d.onclick=()=>{actions[d.dataset.action]();hideContextMenu();});
+function showContextMenu(e){e.preventDefault();if(!selected)return;contextMenu.style.display='flex';contextMenu.style.left=e.pageX+'px';contextMenu.style.top=e.pageY+'px';}
+function hideContextMenu(){contextMenu.style.display='none';}
+function duplicateItem(el){const c=el.cloneNode(true);c.style.left=(el.offsetLeft+20)+'px';c.style.top=(el.offsetTop+20)+'px';makeDraggable(c);designArea.appendChild(c);selectItem(c);}
+function deleteItem(el){el.remove();document.getElementById('propPanel').style.display='none';selected=null;}
+designArea.addEventListener('contextmenu',e=>{if(e.target.classList.contains('item')){selectItem(e.target);showContextMenu(e);}else hideContextMenu();});
+document.addEventListener('click',hideContextMenu);
+
+// --- AI Chat Toggle ---
+const aiButton=document.getElementById('aiButton');
+const aiPanel=document.getElementById('aiPanel');
+aiButton.onclick=()=>{aiPanel.classList.toggle('show');};
+
+// --- AI Chat Function ---
+aiSend.onclick=async()=>{
+  const p=aiInput.value.trim();if(!p)return;
+  const res=await fetch('http://localhost:4000/api/ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('token')},body:JSON.stringify({prompt:p})});
+  const data=await res.json();const d=document.createElement('div');
+  d.innerHTML='<div style="color:var(--pink)">AI:</div><div>'+ (data.text||data.error) +'</div>';aiBody.appendChild(d);aiBody.scrollTop=aiBody.scrollHeight;
+};
+
+logoutBtn.onclick=()=>{localStorage.removeItem('token');location.href='login.html';};
+</script>
+</body>
+</html>

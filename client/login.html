@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Design Studio — Login</title>
+<style>
+  :root {
+    --pink: #ff2fa8;
+    --bg: #050308;
+    --card: rgba(255,255,255,0.05);
+    --border: rgba(255,255,255,0.1);
+  }
+  html, body {
+    height: 100%; margin: 0; background: var(--bg); color: white; font-family: 'Poppins', sans-serif;
+    overflow: hidden;
+  }
+  canvas { position: fixed; inset: 0; z-index: 0; }
+  .container {
+    position: relative; z-index: 2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; height: 100%;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 40px; width: 320px; text-align: center;
+    box-shadow: 0 0 30px rgba(255,47,168,0.2);
+    backdrop-filter: blur(10px);
+  }
+  h1 { color: var(--pink); font-size: 2rem; margin-bottom: 1rem; }
+  input {
+    width: 100%; margin: 8px 0; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+    color: white; font-size: 1rem;
+  }
+  button {
+    width: 100%; margin-top: 12px; padding: 10px; border-radius: 8px;
+    border: none; font-weight: bold; font-size: 1rem;
+    background: linear-gradient(90deg, var(--pink), #ff90d1); color: #080008;
+    cursor: pointer; transition: 0.3s;
+  }
+  button:hover { transform: scale(1.03); }
+  .muted { color: #aaa; font-size: 0.9rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="container">
+  <div class="card">
+    <h1>AI Designer</h1>
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="loginBtn">Login</button>
+    <div class="muted">Don’t have an account? <a href="#" id="showRegister" style="color:var(--pink)">Register</a></div>
+
+    <div id="registerForm" style="display:none; margin-top:15px;">
+      <input id="regName" placeholder="Name">
+      <input id="regEmail" placeholder="Email">
+      <input id="regPass" type="password" placeholder="Password">
+      <button id="registerBtn">Register</button>
+      <div class="muted"><a href="#" id="backLogin" style="color:var(--pink)">Back to Login</a></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  // 🌌 Animated background using THREE.js
+  import * as THREE from 'https://unpkg.com/three@0.154.0/build/three.module.js';
+  const canvas = document.getElementById('bg');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.z = 40;
+  const light = new THREE.PointLight(0xff2fa8, 2);
+  light.position.set(10, 10, 20);
+  scene.add(light);
+  const geometry = new THREE.TorusKnotGeometry(8, 2, 200, 32);
+  const material = new THREE.MeshStandardMaterial({ color: 0xff2fa8, metalness: 0.7, roughness: 0.3 });
+  const knot = new THREE.Mesh(geometry, material);
+  scene.add(knot);
+  function animate() {
+    requestAnimationFrame(animate);
+    knot.rotation.x += 0.01;
+    knot.rotation.y += 0.01;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // 🧠 Auth logic
+  const API = 'http://localhost:4000';
+  document.getElementById('loginBtn').addEventListener('click', async ()=>{
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const res = await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const data = await res.json();
+    if(res.ok){ localStorage.setItem('token',data.token); location.href='home.html'; }
+    else alert(data.error||'Login failed');
+  });
+
+  document.getElementById('registerBtn').addEventListener('click', async ()=>{
+    const name = document.getElementById('regName').value;
+    const email = document.getElementById('regEmail').value;
+    const password = document.getElementById('regPass').value;
+    const res = await fetch(API+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password})});
+    const data = await res.json();
+    if(res.ok){ localStorage.setItem('token',data.token); location.href='home.html'; }
+    else alert(data.error||'Registration failed');
+  });
+
+  // 🧭 Toggle between login/register
+  document.getElementById('showRegister').onclick = ()=>{
+    document.getElementById('registerForm').style.display='block';
+    document.getElementById('showRegister').parentElement.style.display='none';
+  }
+  document.getElementById('backLogin').onclick = ()=>{
+    document.getElementById('registerForm').style.display='none';
+    document.getElementById('showRegister').parentElement.style.display='block';
+  }
+</script>
+</body>
+</html>
